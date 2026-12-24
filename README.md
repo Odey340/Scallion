@@ -1,39 +1,38 @@
-# Scallion lane kit
+# Scallion
 
-`CLAUDE.md` sits at the repo root so every teammate's Claude Code loads it automatically. Each teammate clones this repo, opens Claude Code in the root, and pastes the kickoff prompt from their lane file in `docs/lanes/`.
+Scallion estimates your biological age from a blood panel you already have, shows which markers are driving it, and suggests one thing to do about it today.
 
-```
-CLAUDE.md              shared context, auto-loaded by Claude Code
-docs/contracts.md      the interfaces between lanes; change only by agreement
-docs/lanes/A.md        MATLAB engine
-docs/lanes/B.md        social engine
-docs/lanes/C.md        product
-docs/lanes/D.md        platform, labs intake, sponsors
-docs/log/<lane>.md     append ten lines at the end of every session
-fixtures/              redacted samples only
-media/                 20-second screen recordings as features land
-```
+Built by a four-person team in one weekend at HackRice 16, where it won Best Use of MathWorks and Best Use of Backboard.io.
 
-## How to start a teammate who has no context (five minutes)
+**Live app:** [scallion.us](https://scallion.us) · **Write-up:** [Devpost](https://devpost.com/software/scallion)
 
-1. `git clone`, open Claude Code in the repo root. Do not explain the project by voice; the files do it.
-2. Paste the **kickoff prompt** from `docs/lanes/<lane>.md`. It makes the agent read the four files and restate the lane in ten lines before touching code. Read that restatement; if it is wrong, fix the lane file, not the agent.
-3. The kickoff prompt ends in plan mode for the first task. Approve the plan, then let it build.
-4. Give the agent real inputs immediately: your own WhatsApp export, your redacted lab PDF, the API key. Agents drift when they have to invent data.
-5. At the end of every session: "Append the session log to docs/log/<lane>.md: done, blocked, next, contract changes needed." Commit it. The next session starts with the **session-restart prompt**.
+> Every result is an estimate, not a diagnosis.
 
-## Rules that keep four agents from colliding
+![PhenoAge waterfall: age, cohort offset and nine markers add up to the estimate](media/phenoage_waterfall.png)
 
-- One lane per directory; the agent never edits another lane's directory. Cross-lane needs go through `docs/contracts.md` and a Discord message.
-- A contract change is a commit prefixed `[contract]`; everyone pulls and re-reads before continuing.
-- Build against the contract with fixtures when the other side is not there yet; leave `TODO(<lane>)`.
-- Pull before push; small commits with a lane prefix; no force pushes; no PHI in the repo.
-- Gates are team events: H6, H10, H19, H27. At each one, every lane posts "pass / fail / what I need" in Discord.
+## What it does
 
-## Prompting habits that matter this weekend
+- **Labs:** redacts a lab PDF in the browser, extracts the values, and computes PhenoAge (Levine 2018) with a breakdown by marker.
+- **Camera:** reads pulse and breathing from a 30-second webcam capture and estimates a fitness age.
+- **Meals:** shows a typical glucose curve for a meal, with and without a 30-minute walk.
+- **Circle:** measures social connection from message metadata. Message content is parsed on the device and discarded.
+- **Coach:** a voice coach that can only say numbers the engine produced.
 
-- Ask the agent to restate before it builds. Ten lines of "what I produce, what I consume, next three tasks, next gate" catches misreadings in thirty seconds.
-- Use plan mode for anything that touches a contract or a gate. Skip it for a component or a parser.
-- Point at the source of truth by path (`docs/contracts.md` section 1), not by description.
-- When the agent proposes a number, a formula or a label, make it cite where it came from (a contract file, an export, a paper in `CLAUDE.md`). Numbers with no source do not ship.
-- If the agent starts building another lane's thing, stop it and say "that is Lane X; build against the contract with a stub."
+## How it fits together
+
+| Directory | Job | Stack |
+|---|---|---|
+| `matlab/` | PhenoAge, population norms, meal simulation and surrogate model; exports JSON for the app | MATLAB, SimBiology |
+| `web/` | The app | Expo, React Native, TypeScript |
+| `social/` | WhatsApp and Gmail metadata parsers and connection metrics | TypeScript |
+| `api/` | Lab extraction, storage, identity checks and coach tools | FastAPI, TimescaleDB |
+| `presage-worker/` | Webcam pulse and breathing capture | Node |
+
+The meal model is a sweep of 432 SimBiology simulations. A Gaussian-process surrogate fitted to it has a peak-glucose RMSE of 1.2 mg/dL (R² 0.9997) under 5-fold cross-validation. That measures agreement with the simulator, not with real patients.
+
+![Surrogate predictions against the full simulation](media/surrogate_validation.png)
+
+## More
+
+- [Interfaces between the parts](docs/contracts.md)
+- [How the team split the work](docs/team-kit.md)
